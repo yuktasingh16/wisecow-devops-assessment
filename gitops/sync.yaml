@@ -1,0 +1,36 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: wisecow
+  namespace: flux-system
+
+spec:
+  interval: 1m
+  url: ssh://git@github.com//wisecow-devops-assessment.git
+
+  ref:
+    branch: main
+
+  secretRef:
+    name: wisecow-git-auth
+
+---
+
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: wisecow
+  namespace: flux-system
+
+spec:
+  interval: 1m
+
+  path: ./k8s
+
+  prune: true
+  wait: true
+  timeout: 3m
+
+  sourceRef:
+    kind: GitRepository
+    name: wisecow
