@@ -1,46 +1,34 @@
 #!/usr/bin/env bash
 
-SRVPORT=4499
-RSPFILE=response
+set -euo pipefail
 
-rm -f $RSPFILE
-mkfifo $RSPFILE
+export PATH="/usr/games:$PATH"
 
-get_api() {
-	read line
-	echo $line
-}
+if [[ "${1:-}" != "--request" ]]; then
+    echo "Wisecow listening on port 4499"
 
-handleRequest() {
-    # 1) Process the request
-	get_api
-	mod=`fortune`
+    exec socat -T 10 \
+      TCP-LISTEN:4499,reuseaddr,fork \
+      EXEC:'/app/wisecow.sh --request'
+fi
 
-cat <<EOF > $RSPFILE
-HTTP/1.1 200
+IFS= read -r -t 5 request || exit 0
 
+while IFS= read -r -t 5 header; do
+    [[ "$header" == $'\r' || -z "$header" ]] && break
+done
 
-<pre>`cowsay $mod`</pre>
-EOF
-}
+message=$(fortune | cowsay | sed \
+    -e 's/&/\&amp;/g' \
+    -e 's/</\&lt;/g' \
+    -e 's/>/\&gt;/g')
 
-prerequisites() {
-	command -v cowsay >/dev/null 2>&1 &&
-	command -v fortune >/dev/null 2>&1 || 
-		{ 
-			echo "Install prerequisites."
-			exit 1
-		}
-}
+body="<html><body><h1>Wisecow</h1><pre>${message}</pre></body></html>"
 
-main() {
-	prerequisites
-	echo "Wisdom served on port=$SRVPORT..."
+length=$(printf '%s' "$body" | wc -c)
 
-	while [ 1 ]; do
-		cat $RSPFILE | nc -lN $SRVPORT | handleRequest
-		sleep 0.01
-	done
-}
-
-main
+printf 'HTTP/1.1 200 OK\r\n'
+printf 'Content-Type: text/html; charset=utf-8\r\n'
+printf 'Content-Length: %s\r\n' "$length"
+printf 'Connection: close\r\n\r\n'
+printf '%s' "$body"

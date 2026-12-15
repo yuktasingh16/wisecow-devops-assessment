@@ -1,0 +1,9 @@
+*.pem
+*.key
+*.crt
+*.log
+.env
+.env.*
+.kube/
+kubeconfig
+__pycache__/
