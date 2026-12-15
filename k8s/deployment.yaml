@@ -27,7 +27,7 @@ spec:
 
       containers:
         - name: wisecow
-          image: ghcr.io/placeholder/wisecow:bootstrap
+          image: ghcr.io/yuktasingh16/wisecow-devops-assessment:098d47dd1631b4452e4d83a34baa20cff2610f20
           imagePullPolicy: IfNotPresent
 
           ports:
